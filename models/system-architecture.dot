@@ -1,0 +1,60 @@
+digraph CourierReceiptSystem {
+    graph [
+        rankdir=LR,
+        bgcolor="white",
+        pad="0.25",
+        nodesep="0.45",
+        ranksep="0.65",
+        splines=polyline,
+        fontname="DejaVu Sans",
+        fontsize=18,
+        label="Архитектура системы приёма, проверки и учёта чеков курьеров\nВыбранный вариант: модульный монолит",
+        labelloc=t,
+        labeljust=c
+    ];
+    node [shape=box, style="rounded,filled", fillcolor="#f7f7f7", color="#4c4c4c", fontname="DejaVu Sans", fontsize=10, margin="0.13,0.08"];
+    edge [color="#555555", fontname="DejaVu Sans", fontsize=9, arrowsize=0.8];
+
+    courier [label="A-01\nКурьер-партнёр", shape=ellipse, fillcolor="#eaf2ff"];
+    accountant [label="A-02\nБухгалтер", shape=ellipse, fillcolor="#eaf2ff"];
+    support [label="A-03\nСлужба поддержки", shape=ellipse, fillcolor="#fff3df"];
+    orders [label="A-04 / D-01\nКонтур заказов службы доставки", shape=component, fillcolor="#fff3df"];
+
+    subgraph cluster_clients {
+        label="Клиентские интерфейсы";
+        color="#8a8a8a";
+        style="rounded,dashed";
+        ui01 [label="UI-01 / C-03\nМобильный контур курьера\nЗагрузка чека, статусы, сумма, спор", fillcolor="#edf5ff"];
+        ui02 [label="UI-02 / C-02\nРабочее место бухгалтера\nОчередь и проверка чека", fillcolor="#edf5ff"];
+    }
+
+    subgraph cluster_monolith {
+        label="Единое серверное приложение — модульный монолит";
+        color="#3d6b8c";
+        penwidth=1.5;
+        style="rounded";
+        c01 [label="C-01\nУчёт чеков и начислений\nКарточка, статусы, суммы, защита от дублей", fillcolor="#e9f4ec"];
+        c04 [label="C-04\nРаспознавание и уведомления\nВнутренний OCR, push-уведомления", fillcolor="#e9f4ec"];
+        c05 [label="C-05\nАдаптер внешних данных\nЗапросы, таймауты, ошибки", fillcolor="#e9f4ec"];
+        db [label="Структурированное хранилище\nЧеки, суммы, статусы, обращения", shape=cylinder, fillcolor="#f2f2f2"];
+        files [label="Файловое хранилище\nФотографии чеков", shape=folder, fillcolor="#f2f2f2"];
+    }
+
+    courier -> ui01 [label="Фото и данные чека"];
+    ui01 -> c01 [label="Регистрация / статус / команда «Оспорить»"];
+    c01 -> c04 [label="Фотография на распознавание"];
+    c04 -> c01 [label="Распознанная сумма"];
+    c01 -> ui02 [label="Карточка чека и результат OCR"];
+    accountant -> ui02 [label="Проверка и решение"];
+    ui02 -> c01 [label="Подтвердить / отклонить\nи комментарий"];
+    c01 -> ui01 [label="Статус, сумма, комментарий"];
+    c01 -> db [dir=both, label="Данные чека"];
+    c01 -> files [dir=both, label="Фото чека"];
+    ui02 -> c05 [label="Идентификатор заказа"];
+    c05 -> orders [dir=both, label="IF-01: запрос / сведения заказа"];
+    c01 -> support [label="IF-02: создание тикета по спорной сумме", style=dashed];
+    support -> c01 [label="Подтверждение создания тикета", style=dashed];
+
+    note [label="Правило надёжности: если D-01 недоступен\nили ответ неполный, чек остаётся на ручной проверке.\nАвтоматическое подтверждение запрещено.", shape=note, fillcolor="#fff8dc", color="#b39b51"];
+    c05 -> note [style=dotted, arrowhead=none];
+}
