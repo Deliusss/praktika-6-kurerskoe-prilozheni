@@ -1,0 +1,4 @@
+# Generated HTML/PDF and temporary build files
+/build/*
+!/build/.gitkeep
+*.tmp
